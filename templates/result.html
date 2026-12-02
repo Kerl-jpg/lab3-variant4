@@ -1,0 +1,20 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h2>Результат (alpha = {{ alpha }})</h2>
+<div class="result-grid">
+    <div>
+        <h3>Смешанное изображение</h3>
+        <img src="{{ url_for('static', filename='uploads/' + blended_image) }}" alt="Смешанное">
+    </div>
+    <div>
+        <h3>Графики распределения цветов</h3>
+        <h4>Исходное 1</h4>
+        <img src="data:image/png;base64,{{ plot1 }}" alt="График 1">
+        <h4>Исходное 2</h4>
+        <img src="data:image/png;base64,{{ plot2 }}" alt="График 2">
+        <h4>Смешанное</h4>
+        <img src="data:image/png;base64,{{ plot_blended }}" alt="График результата">
+    </div>
+</div>
+<a href="{{ url_for('index') }}">← Вернуться</a>
+{% endblock %}

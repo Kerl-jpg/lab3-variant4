@@ -1,0 +1,93 @@
+import os
+import io
+import base64
+import uuid
+from flask import Flask, render_template, request, redirect, url_for, flash
+from werkzeug.utils import secure_filename
+from PIL import Image
+import numpy as np
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from forms import MixForm
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'tusur-lab3-secret-key'
+app.config['UPLOAD_FOLDER'] = os.path.join('static', 'uploads')
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in {'png', 'jpg', 'jpeg', 'gif'}
+
+def plot_color_distribution(image_path, title):
+    """Строит график распределения RGB-каналов и возвращает base64-строку PNG."""
+    img = Image.open(image_path).convert('RGB')
+    arr = np.array(img)
+    colors = ('r', 'g', 'b')
+    plt.figure(figsize=(6, 4))
+    for i, color in enumerate(colors):
+        hist, bins = np.histogram(arr[:, :, i], bins=256, range=(0, 256))
+        plt.plot(bins[:-1], hist, color=color, alpha=0.7, label=f'{color.upper()} channel')
+    plt.title(title)
+    plt.xlabel('Интенсивность пикселя')
+    plt.ylabel('Частота')
+    plt.legend()
+    plt.tight_layout()
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png')
+    buf.seek(0)
+    plt.close()
+    return base64.b64encode(buf.getvalue()).decode('utf-8')
+
+@app.route('/', methods=['GET', 'POST'])
+def index():
+    form = MixForm()
+    if form.validate_on_submit():
+        # Проверка капчи (простая)
+        if form.captcha.data.strip().upper() != 'TUSUR':
+            flash('Неверное слово-капча. Введите TUSUR.', 'error')
+            return render_template('index.html', form=form)
+
+        file1 = form.image1.data
+        file2 = form.image2.data
+        if not (allowed_file(file1.filename) and allowed_file(file2.filename)):
+            flash('Разрешены только PNG, JPG, JPEG, GIF.', 'error')
+            return render_template('index.html', form=form)
+
+        filename1 = secure_filename(file1.filename)
+        filename2 = secure_filename(file2.filename)
+        # Уникальные имена, чтобы не перезаписывать
+        uid = uuid.uuid4().hex[:8]
+        filename1 = f"{uid}_{filename1}"
+        filename2 = f"{uid}_{filename2}"
+        path1 = os.path.join(app.config['UPLOAD_FOLDER'], filename1)
+        path2 = os.path.join(app.config['UPLOAD_FOLDER'], filename2)
+        file1.save(path1)
+        file2.save(path2)
+
+        alpha = float(form.alpha.data)
+        img1 = Image.open(path1).convert('RGB')
+        img2 = Image.open(path2).convert('RGB')
+        # Приводим к одному размеру (по первому изображению)
+        img2 = img2.resize(img1.size)
+        blended = Image.blend(img1, img2, alpha)
+
+        blended_filename = f"{uid}_blended.png"
+        blended_path = os.path.join(app.config['UPLOAD_FOLDER'], blended_filename)
+        blended.save(blended_path)
+
+        # Графики
+        plot1 = plot_color_distribution(path1, f'Исходное 1: {filename1}')
+        plot2 = plot_color_distribution(path2, f'Исходное 2: {filename2}')
+        plot_blended = plot_color_distribution(blended_path, f'Смешанное (alpha={alpha})')
+
+        return render_template('result.html',
+                               blended_image=blended_filename,
+                               plot1=plot1, plot2=plot2, plot_blended=plot_blended,
+                               alpha=alpha)
+    return render_template('index.html', form=form)
+
+if __name__ == '__main__':
+    app.run(debug=True)

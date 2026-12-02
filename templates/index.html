@@ -1,0 +1,27 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<form method="POST" enctype="multipart/form-data">
+    {{ form.hidden_tag() }}
+    <div>
+        {{ form.image1.label }}<br>
+        {{ form.image1(size=32) }}<br>
+        {% for error in form.image1.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
+    </div>
+    <div>
+        {{ form.image2.label }}<br>
+        {{ form.image2(size=32) }}<br>
+        {% for error in form.image2.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
+    </div>
+    <div>
+        {{ form.alpha.label }}<br>
+        {{ form.alpha(size=10) }}<br>
+        {% for error in form.alpha.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
+    </div>
+    <div>
+        {{ form.captcha.label }}<br>
+        {{ form.captcha(size=32) }}<br>
+        {% for error in form.captcha.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
+    </div>
+    <div>{{ form.submit() }}</div>
+</form>
+{% endblock %}

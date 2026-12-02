@@ -1,0 +1,48 @@
+﻿body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+}
+
+.container {
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.result-grid {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+    .result-grid > div {
+        flex: 1;
+        min-width: 300px;
+    }
+
+img {
+    max-width: 100%;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    margin-top: 10px;
+}
+
+form div {
+    margin-bottom: 15px;
+}
+
+.error {
+    color: red;
+    font-weight: bold;
+}
+
+.flashes {
+    list-style: none;
+    padding: 10px;
+    background: #ffe0e0;
+    border-left: 4px solid red;
+}
