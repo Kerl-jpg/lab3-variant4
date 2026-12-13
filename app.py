@@ -19,9 +19,13 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in {'png', 'jpg', 'jpeg', 'gif'}
 
-def plot_color_distribution(image_path, title):
+def plot_color_distribution(image_source, title):
     """Строит график распределения RGB-каналов и возвращает base64-строку PNG."""
-    img = Image.open(image_path).convert('RGB')
+    if isinstance(image_source, str):
+        img = Image.open(image_source).convert('RGB')
+    else:
+        img = image_source.convert('RGB')
+
     arr = np.array(img)
     colors = ('r', 'g', 'b')
     plt.figure(figsize=(6, 4))
@@ -72,17 +76,18 @@ def index():
         img2 = img2.resize(img1.size)
         blended = Image.blend(img1, img2, alpha)
 
-        blended_filename = f"{uid}_blended.png"
-        blended_path = os.path.join(app.config['UPLOAD_FOLDER'], blended_filename)
-        blended.save(blended_path)
+        # Вместо сохранения в файл, конвертируем в base64
+        buffered = io.BytesIO()
+        blended.save(buffered, format="PNG")
+        blended_base64 = base64.b64encode(buffered.getvalue()).decode('utf-8')
 
         # Графики
         plot1 = plot_color_distribution(path1, f'Исходное 1: {filename1}')
         plot2 = plot_color_distribution(path2, f'Исходное 2: {filename2}')
-        plot_blended = plot_color_distribution(blended_path, f'Смешанное (alpha={alpha})')
+        plot_blended = plot_color_distribution(blended, f'Смешанное (alpha={alpha})')
 
         return render_template('result.html',
-                               blended_image=blended_filename,
+                               blended_image=blended_base64,
                                plot1=plot1, plot2=plot2, plot_blended=plot_blended,
                                alpha=alpha)
     return render_template('index.html', form=form)
