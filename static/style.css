@@ -6,7 +6,7 @@
 
 .container {
     max-width: 1000px;
-    margin: 40px auto;
+    margin: 40px auto;  
     padding: 25px;
     background: white;
     border-radius: 10px;
@@ -45,4 +45,11 @@ form div {
     padding: 10px;
     background: #ffe0e0;
     border-left: 4px solid red;
+}
+
+select {
+    padding: 5px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    font-size: 14px;
 }

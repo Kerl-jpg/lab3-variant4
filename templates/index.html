@@ -8,9 +8,19 @@
         {% for error in form.image1.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
     </div>
     <div>
+        {{ form.channel_order1.label }}<br>
+        {{ form.channel_order1() }}<br>
+        {% for error in form.channel_order1.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
+    </div>
+    <div>
         {{ form.image2.label }}<br>
         {{ form.image2(size=32) }}<br>
         {% for error in form.image2.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
+    </div>
+    <div>
+        {{ form.channel_order2.label }}<br>
+        {{ form.channel_order2() }}<br>
+        {% for error in form.channel_order2.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
     </div>
     <div>
         {{ form.alpha.label }}<br>

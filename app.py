@@ -43,6 +43,18 @@ def plot_color_distribution(image_source, title):
     plt.close()
     return base64.b64encode(buf.getvalue()).decode('utf-8')
 
+def apply_channel_order(img, order):
+    """
+    Переставляет каналы RGB-изображения согласно строке order,
+    например 'bgr', 'brg', 'grb', 'gbr', 'rbg', 'rgb'.
+    Возвращает новое PIL-изображение.
+    """
+    arr = np.array(img.convert('RGB'))
+    index_map = {'r': 0, 'g': 1, 'b': 2}
+    idx = [index_map[c] for c in order.lower()]
+    reordered = arr[:, :, idx]
+    return Image.fromarray(reordered, mode='RGB')
+
 @app.route('/', methods=['GET', 'POST'])
 def index():
     form = MixForm()
@@ -70,10 +82,17 @@ def index():
         file2.save(path2)
 
         alpha = float(form.alpha.data)
+        order1 = form.channel_order1.data
+        order2 = form.channel_order2.data
+
         img1 = Image.open(path1).convert('RGB')
         img2 = Image.open(path2).convert('RGB')
         # Приводим к одному размеру (по первому изображению)
         img2 = img2.resize(img1.size)
+
+        img1 = apply_channel_order(img1, order1)
+        img2 = apply_channel_order(img2, order2)
+
         blended = Image.blend(img1, img2, alpha)
 
         # Вместо сохранения в файл, конвертируем в base64
@@ -82,14 +101,15 @@ def index():
         blended_base64 = base64.b64encode(buffered.getvalue()).decode('utf-8')
 
         # Графики
-        plot1 = plot_color_distribution(path1, f'Исходное 1: {filename1}')
-        plot2 = plot_color_distribution(path2, f'Исходное 2: {filename2}')
+        plot1 = plot_color_distribution(path1, f'Исходное 1: {filename1} (порядок {order1.upper()})')
+        plot2 = plot_color_distribution(path2, f'Исходное 2: {filename2} (порядок {order2.upper()})')
         plot_blended = plot_color_distribution(blended, f'Смешанное (alpha={alpha})')
 
         return render_template('result.html',
                                blended_image=blended_base64,
                                plot1=plot1, plot2=plot2, plot_blended=plot_blended,
-                               alpha=alpha)
+                               alpha=alpha,
+                               order1=order1.upper(), order2=order2.upper())
     return render_template('index.html', form=form)
 
 if __name__ == '__main__':
