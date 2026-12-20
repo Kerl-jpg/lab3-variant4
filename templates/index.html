@@ -28,10 +28,111 @@
         {% for error in form.alpha.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
     </div>
     <div>
-        {{ form.captcha.label }}<br>
-        {{ form.captcha(size=32) }}<br>
-        {% for error in form.captcha.errors %}<span class="error">[{{ error }}]</span>{% endfor %}
+        <label>Пройдите испытание «Змейка 5×5»</label><br>
+        <canvas id="snake" width="300" height="300"
+                style="border:2px solid #333; border-radius:6px; background:#111;"></canvas>
+        <div style="margin-top:6px;">
+            <button type="button" onclick="snakeReset()">Рестарт</button>
+            <span id="snake-progress" style="margin-left:10px; font-weight:bold;"></span>
+        </div>
+        <p id="snake-status">Съешьте 5 яблок. Управление: стрелки / WASD.</p>
+        <input type="hidden" name="cap_token" id="cap_token" value="">
+        <input type="hidden" name="cap_nonce" id="cap_nonce" value="{{ cap_nonce }}">
     </div>
+
+    <script>
+(function () {
+    const SIZE = 5, CELL = 60, NEED = 5, SPEED = 250;
+    const canvas = document.getElementById('snake');
+    const ctx = canvas.getContext('2d');
+    const status = document.getElementById('snake-status');
+    const progress = document.getElementById('snake-progress');
+    const token = document.getElementById('cap_token');
+
+    let snake, dir, food, score, dead, timer;
+
+    function reset() {
+        snake = [{x:2, y:2}];
+        dir = {x:1, y:0};
+        score = 0; dead = false;
+        placeFood();
+        status.textContent = 'Съешьте 5 яблок. Управление: стрелки / WASD.';
+        progress.textContent = 'Съедено: 0/' + NEED;
+        draw();
+        if (timer) clearInterval(timer);
+        timer = setInterval(tick, SPEED);
+    }
+
+    function placeFood() {
+        do {
+            food = {x: Math.floor(Math.random()*SIZE),
+                    y: Math.floor(Math.random()*SIZE)};
+        } while (snake.some(s => s.x === food.x && s.y === food.y));
+    }
+
+    function tick() {
+        if (dead) return;
+        const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+        if (head.x < 0 || head.x >= SIZE || head.y < 0 || head.y >= SIZE ||
+            snake.some(s => s.x === head.x && s.y === head.y)) {
+            dead = true;
+            status.textContent = 'Врезались! Нажмите «Рестарт».';
+            return;
+        }
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+            score++;
+            progress.textContent = 'Съедено: ' + score + '/' + NEED;
+            if (score >= NEED) {
+                token.value = 'ok';
+                status.textContent = 'Проверка пройдена!';
+                clearInterval(timer);
+                draw();
+                return;
+            }
+            placeFood();
+        } else {
+            snake.pop();
+        }
+        draw();
+    }
+
+    function draw() {
+        ctx.fillStyle = '#111';
+        ctx.fillRect(0, 0, SIZE*CELL, SIZE*CELL);
+        ctx.strokeStyle = '#333';
+        for (let i = 0; i <= SIZE; i++) {
+            ctx.beginPath(); ctx.moveTo(i*CELL,0); ctx.lineTo(i*CELL,SIZE*CELL); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0,i*CELL); ctx.lineTo(SIZE*CELL,i*CELL); ctx.stroke();
+        }
+        ctx.fillStyle = '#e74c3c';
+        ctx.beginPath();
+        ctx.arc(food.x*CELL + CELL/2, food.y*CELL + CELL/2, CELL/3, 0, 7);
+        ctx.fill();
+        snake.forEach((s, i) => {
+            ctx.fillStyle = i === 0 ? '#2ecc71' : '#27ae60';
+            ctx.fillRect(s.x*CELL + 4, s.y*CELL + 4, CELL - 8, CELL - 8);
+        });
+    }
+
+    document.addEventListener('keydown', e => {
+        const map = {
+            ArrowUp:{x:0,y:-1}, w:{x:0,y:-1}, W:{x:0,y:-1},
+            ArrowDown:{x:0,y:1}, s:{x:0,y:1}, S:{x:0,y:1},
+            ArrowLeft:{x:-1,y:0}, a:{x:-1,y:0}, A:{x:-1,y:0},
+            ArrowRight:{x:1,y:0}, d:{x:1,y:0}, D:{x:1,y:0},
+        };
+        const nd = map[e.key];
+        if (!nd) return;
+        if (nd.x === -dir.x && nd.y === -dir.y) return;
+        dir = nd;
+        e.preventDefault();
+    });
+
+    window.snakeReset = reset;
+    reset();
+})();
+    </script>
     <div>{{ form.submit() }}</div>
 </form>
 {% endblock %}

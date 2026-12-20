@@ -2,7 +2,8 @@ import os
 import io
 import base64
 import uuid
-from flask import Flask, render_template, request, redirect, url_for, flash
+import secrets
+from flask import Flask, render_template, request, redirect, url_for, flash, session
 from werkzeug.utils import secure_filename
 from PIL import Image
 import numpy as np
@@ -13,7 +14,7 @@ from forms import MixForm
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'tusur-lab3-secret-key'
-app.config['UPLOAD_FOLDER'] = 'static'
+app.config['UPLOAD_FOLDER'] = 'static/uploads'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
 
 def allowed_file(filename):
@@ -58,17 +59,30 @@ def apply_channel_order(img, order):
 @app.route('/', methods=['GET', 'POST'])
 def index():
     form = MixForm()
+    if request.method == 'GET':
+        session['cap_nonce'] = secrets.token_urlsafe(16)
+    if request.method == 'POST':
+        print("DEBUG validate:", form.validate_on_submit())
+        print("DEBUG errors:", form.errors)
+        print("DEBUG cap_token:", repr(request.form.get('cap_token')))
+        print("DEBUG cap_nonce form:", repr(request.form.get('cap_nonce')))
+        print("DEBUG cap_nonce session:", repr(session.get('cap_nonce')))
     if form.validate_on_submit():
-        # Проверка капчи (простая)
-        if form.captcha.data.strip().upper() != 'TUSUR':
-            flash('Неверное слово-капча. Введите TUSUR.', 'error')
-            return render_template('index.html', form=form)
+        # Проверка капчи: токен + одноразовый nonce
+        if (request.form.get('cap_token') != 'ok'
+               or not session.get('cap_nonce')
+               or request.form.get('cap_nonce') != session['cap_nonce']):
+            flash('Пройдите испытание «Змейка 5×5».', 'error')
+            return render_template('index.html', form=form,
+                           cap_nonce=session.get('cap_nonce', ''))
+        session.pop('cap_nonce', None)  # nonce одноразовый
 
         file1 = form.image1.data
         file2 = form.image2.data
         if not (allowed_file(file1.filename) and allowed_file(file2.filename)):
             flash('Разрешены только PNG, JPG, JPEG, GIF.', 'error')
-            return render_template('index.html', form=form)
+            return render_template('index.html', form=form,
+                       cap_nonce=session.get('cap_nonce', ''))
 
         filename1 = secure_filename(file1.filename)
         filename2 = secure_filename(file2.filename)
@@ -110,7 +124,8 @@ def index():
                                plot1=plot1, plot2=plot2, plot_blended=plot_blended,
                                alpha=alpha,
                                order1=order1.upper(), order2=order2.upper())
-    return render_template('index.html', form=form)
+    return render_template('index.html', form=form,
+                           cap_nonce=session.get('cap_nonce', ''))
 
 if __name__ == '__main__':
     app.run(debug=True)
